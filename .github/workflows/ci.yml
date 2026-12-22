@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Descargar Latino.NET (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force -Path _ci_dl, runtime | Out-Null
+          gh release download --repo FrkL81/Latino.NET --pattern "latino-win-*.zip" --dir _ci_dl
+          $zip = Get-ChildItem _ci_dl -Filter *.zip | Select-Object -First 1
+          if (-not $zip) { throw "No se descargó el ZIP de Latino.NET" }
+          Expand-Archive -Path $zip.FullName -DestinationPath runtime -Force
+          if (-not (Test-Path runtime/lib/Latino.Core.dll)) { throw "Falta runtime/lib/Latino.Core.dll" }
+
+      - name: Descargar Latino.NET (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _ci_dl runtime
+          gh release download --repo FrkL81/Latino.NET --pattern "latino-linux-*.zip" --dir _ci_dl
+          unzip -o _ci_dl/*.zip -d runtime
+          test -f runtime/lib/Latino.Core.dll || { echo "Falta runtime/lib/Latino.Core.dll"; exit 1; }
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            chmod +x runtime/latino
+            test -x runtime/latino || { echo "Falta el binario runtime/latino"; exit 1; }
+          fi
+
+      - name: Compilar plugin
+        shell: bash
+        run: dotnet build Latino.Plugin.Dialogos/Latino.Plugin.Dialogos.csproj -c Release
+
+      - name: Pruebas unitarias
+        shell: bash
+        run: dotnet test Latino.Plugin.Dialogos.Tests/ -c Release
+
+      - name: Arnés automático de consola (Windows/Linux)
+        if: runner.os == 'Windows' || runner.os == 'Linux'
+        shell: bash
+        run: |
+          cp Latino.Plugin.Dialogos/bin/Release/net10.0/dialogos.dll runtime/lib/dialogos.dll
+          printf '1\n2\nJuan\nsecreto123\n3\n/tmp/a.txt\n/tmp/salida.txt\n/tmp\n1,3\n/tmp/a.txt|/tmp/b.txt\nuno\ndos\n.\n#FF8000\n2026-12-21\n/tmp/inicial/a.txt\n/tmp/inicial/salida.txt\n' | ./runtime/latino.exe pruebas/auto_dialogos_consola.lat

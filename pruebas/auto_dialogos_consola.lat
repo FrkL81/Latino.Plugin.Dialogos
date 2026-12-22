@@ -1,0 +1,195 @@
+# Verificación automatizada de los 15 diálogos + diagnostico contra el runtime LOCAL.
+# Ejecutar SIEMPRE con .\runtime\latino.exe (nunca con el latino global del PATH).
+#
+# Comando exacto con stdin canalizado (PowerShell):
+#   "1`n2`nJuan`nsecreto123`n3`n/tmp/a.txt`n/tmp/salida.txt`n/tmp`n1,3`n/tmp/a.txt|/tmp/b.txt`nuno`ndos`n.`n#FF8000`n2026-12-21`n/tmp/inicial/a.txt`n/tmp/inicial/salida.txt`n" | .\runtime\latino.exe pruebas\auto_dialogos_consola.lat
+#
+# En Git Bash:
+#   printf '1\n2\nJuan\nsecreto123\n3\n/tmp/a.txt\n/tmp/salida.txt\n/tmp\n1,3\n/tmp/a.txt|/tmp/b.txt\nuno\ndos\n.\n#FF8000\n2026-12-21\n/tmp/inicial/a.txt\n/tmp/inicial/salida.txt\n' | ./runtime/latino.exe pruebas/auto_dialogos_consola.lat
+
+incluir("dialogos")
+
+escribir("=== Orden 06: Hito 1 + Hito 2 + Hito 3 en modo consola ===")
+
+estado = dialogos.configurar({"forzar_consola": cierto, "tema": "claro", "tiempo_limite": 0})
+escribir(estado)
+escribir("configurar: OK")
+
+diag = dialogos.diagnostico()
+si diag == nulo
+    lanzar("diagnostico no debió retornar nulo")
+fin
+escribir("diagnostico: OK")
+
+# 1. mensaje (no consume stdin)
+si dialogos.mensaje("Hola\nMundo", "Prueba mensaje", "info") != cierto
+    lanzar("mensaje debió retornar cierto")
+fin
+escribir("mensaje: cierto [OK]")
+
+# 2. confirmar -> "1"
+si dialogos.confirmar("¿Continuar?", "Prueba confirmar", "si_no") != cierto
+    lanzar("confirmar debió retornar cierto")
+fin
+escribir("confirmar: cierto [OK]")
+
+# 3. pregunta -> "2"
+r = dialogos.pregunta("Elige", "Prueba pregunta", ["Guardar", "Descartar", "Cancelar"])
+si r != "Descartar"
+    lanzar("pregunta debió retornar 'Descartar'")
+fin
+escribir("pregunta: Descartar [OK]")
+
+# 4. pedir -> "Juan"
+r = dialogos.pedir("Nombre:", "Prueba pedir", "Anon")
+si r != "Juan"
+    lanzar("pedir debió retornar 'Juan'")
+fin
+escribir("pedir: Juan [OK]")
+
+# 5. clave -> "secreto123"
+r = dialogos.clave("Clave:", "Prueba clave")
+si r != "secreto123"
+    lanzar("clave debió retornar 'secreto123'")
+fin
+escribir("clave: secreto123 [OK]")
+
+# 6. elegir simple -> "3"
+r = dialogos.elegir("Elige una opción", ["Uno", "Dos", "Tres"], "Prueba elegir")
+si r != "Tres"
+    lanzar("elegir debió retornar 'Tres'")
+fin
+escribir("elegir: Tres [OK]")
+
+# 7. abrirArchivo -> "/tmp/a.txt"
+r = dialogos.abrirArchivo("Abrir archivo", "*.txt")
+si r != "/tmp/a.txt"
+    lanzar("abrirArchivo debió retornar '/tmp/a.txt'")
+fin
+escribir("abrirArchivo: /tmp/a.txt [OK]")
+
+# 8. guardarArchivo -> "/tmp/salida.txt"
+r = dialogos.guardarArchivo("Guardar archivo", "borrador.txt")
+si r != "/tmp/salida.txt"
+    lanzar("guardarArchivo debió retornar '/tmp/salida.txt'")
+fin
+escribir("guardarArchivo: /tmp/salida.txt [OK]")
+
+# 9. carpeta -> "/tmp"
+r = dialogos.carpeta("Seleccionar carpeta", "/home/frank")
+si r != "/tmp"
+    lanzar("carpeta debió retornar '/tmp'")
+fin
+escribir("carpeta: /tmp [OK]")
+
+# 10. elegir múltiple -> "1,3"
+r = dialogos.elegir("Elige varias", ["Uno", "Dos", "Tres"], "Prueba elegir", cierto)
+si r == nulo
+    lanzar("elegir múltiple no debió cancelar")
+fin
+si r[0] != "Uno" ó r[1] != "Tres"
+    lanzar("elegir múltiple devolvió opciones incorrectas")
+fin
+escribir("elegir múltiple: Uno, Tres [OK]")
+
+# 11. abrirArchivo múltiple -> "/tmp/a.txt|/tmp/b.txt"
+r = dialogos.abrirArchivo("Abrir varias", nulo, cierto)
+si r == nulo
+    lanzar("abrirArchivo múltiple no debió cancelar")
+fin
+si r[0] != "/tmp/a.txt" ó r[1] != "/tmp/b.txt"
+    lanzar("abrirArchivo múltiple devolvió rutas incorrectas")
+fin
+escribir("abrirArchivo múltiple: 2 rutas [OK]")
+
+# 12. notificar (no consume stdin)
+si dialogos.notificar("Proceso terminado", "Prueba notificar", "info") != cierto
+    lanzar("notificar debió retornar cierto")
+fin
+escribir("notificar: cierto [OK]")
+
+# 13. texto (no consume stdin)
+si dialogos.texto("linea 1\nlinea 2", "Prueba texto") != cierto
+    lanzar("texto debió retornar cierto")
+fin
+escribir("texto: cierto [OK]")
+
+# 14. pedir multilínea -> "uno\ndos\n."
+r = dialogos.pedir("Comentarios:", "Prueba pedir multilínea", "", cierto)
+si r == nulo
+    lanzar("pedir multilínea no debió cancelar")
+fin
+escribir("pedir multilínea: " .. r .. " [OK]")
+
+# 15. color -> "#FF8000"
+c = dialogos.color("Prueba color", "#0078D4")
+si c == nulo
+    lanzar("color no debió cancelar")
+fin
+escribir("color: " .. c["hex"] .. " [OK]")
+
+# 16. fecha -> "2026-12-21"
+f = dialogos.fecha("Prueba fecha", "2026-01-01")
+si f == nulo
+    lanzar("fecha no debió cancelar")
+fin
+escribir("fecha: " .. f["texto"] .. " [OK]")
+
+# 17. abrirArchivo con ruta_inicial -> "/tmp/inicial/a.txt"
+r = dialogos.abrirArchivo("Abrir con ruta inicial", "*.lat", falso, "/tmp/inicial")
+si r != "/tmp/inicial/a.txt"
+    lanzar("abrirArchivo con ruta_inicial devolvió una ruta incorrecta")
+fin
+escribir("abrirArchivo ruta_inicial: " .. r .. " [OK]")
+
+# 18. guardarArchivo con ruta_inicial -> "/tmp/inicial/salida.txt"
+r = dialogos.guardarArchivo("Guardar con ruta inicial", "borrador.txt", nulo, "/tmp/inicial")
+si r != "/tmp/inicial/salida.txt"
+    lanzar("guardarArchivo con ruta_inicial devolvió una ruta incorrecta")
+fin
+escribir("guardarArchivo ruta_inicial: " .. r .. " [OK]")
+
+# Errores reales: deben ser RuntimeError atrapables
+intentar
+    dialogos.mensaje(123)
+atrapar (e)
+    escribir("RuntimeError atrapado (tipo): " .. e)
+fin
+
+intentar
+    dialogos.elegir("x", 123)
+atrapar (e)
+    escribir("RuntimeError atrapado (elegir): " .. e)
+fin
+
+intentar
+    dialogos.abrirArchivo("x", 123)
+atrapar (e)
+    escribir("RuntimeError atrapado (filtros): " .. e)
+fin
+
+intentar
+    dialogos.carpeta("x", 123)
+atrapar (e)
+    escribir("RuntimeError atrapado (carpeta): " .. e)
+fin
+
+intentar
+    dialogos.configurar({"tiempo_limite": -1})
+atrapar (e)
+    escribir("RuntimeError atrapado (tiempo_limite): " .. e)
+fin
+
+intentar
+    dialogos.color("x", "zzzzzz")
+atrapar (e)
+    escribir("RuntimeError atrapado (color): " .. e)
+fin
+
+intentar
+    dialogos.fecha("x", "21-12-2026")
+atrapar (e)
+    escribir("RuntimeError atrapado (fecha): " .. e)
+fin
+
+escribir("=== Fin de la verificación ===")

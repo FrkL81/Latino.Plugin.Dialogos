@@ -1,0 +1,94 @@
+# Script de verificación VISUAL para el PM. NO ejecutar en automatización:
+# abre ventanas modales que bloquean la terminal hasta que un humano responda.
+#
+# Ejecutar manualmente con:
+#   .\runtime\latino.exe pruebas\manual_gui_dialogos.lat
+
+incluir("dialogos")
+
+escribir("=== Verificación visual Hito 1 + Hito 2 + Orden 03 (requiere intervención humana) ===")
+
+dialogos.configurar({"tema": "sistema", "forzar_consola": falso, "tiempo_limite": 0})
+escribir(dialogos.diagnostico())
+
+# --- Hito 1 ---
+dialogos.mensaje("Mensaje informativo de prueba.", "Icono info", "info")
+dialogos.mensaje("Ha ocurrido algo que conviene revisar.", "Icono aviso", "aviso")
+dialogos.mensaje("Se produjo un error de prueba.", "Icono error", "error")
+
+c = dialogos.confirmar("¿Deseas continuar?", "Confirmar", "si_no")
+escribir("confirmar -> " .. c)
+
+p = dialogos.pregunta("Selecciona una acción:", "Pregunta", ["Guardar", "Descartar", "Cancelar"], "pregunta")
+escribir("pregunta -> " .. (p ?? "nulo"))
+
+# Cuatro botones: en Windows debe devolver el texto del botón pulsado (incluso el 4º).
+p4 = dialogos.pregunta("Cuatro botones:", "Pregunta", ["Uno", "Dos", "Tres", "Cuatro"])
+escribir("pregunta 4 botones -> " .. (p4 ?? "nulo"))
+
+t = dialogos.pedir("Nombre:\nApellidos (texto multilínea con valor por defecto):", "Pedir", "Juan Pérez")
+escribir("pedir -> " .. (t ?? "nulo"))
+
+k = dialogos.clave("Introduce una contraseña de prueba:", "Clave")
+escribir("clave -> " .. (k ?? "nulo"))
+
+# --- Hito 2: elegir, en claro y oscuro, simple y múltiple ---
+dialogos.configurar({"tema": "claro"})
+e = dialogos.elegir("Elige una opción (TEMA CLARO)", ["Uno", "Dos", "Tres"], "Elegir simple")
+escribir("elegir simple -> " .. (e ?? "nulo"))
+
+em = dialogos.elegir("Elige varias (TEMA CLARO)", ["Uno", "Dos", "Tres"], "Elegir múltiple", cierto)
+escribir("elegir múltiple -> " .. (em ?? "nulo"))
+
+dialogos.configurar({"tema": "oscuro"})
+e = dialogos.elegir("Elige una opción (TEMA OSCURO)", ["Uno", "Dos", "Tres"], "Elegir simple")
+escribir("elegir simple oscuro -> " .. (e ?? "nulo"))
+
+em = dialogos.elegir("Elige varias (TEMA OSCURO)", ["Uno", "Dos", "Tres"], "Elegir múltiple", cierto)
+escribir("elegir múltiple oscuro -> " .. (e ?? "nulo"))
+
+# --- Hito 2: selectores nativos ---
+a = dialogos.abrirArchivo("Abrir un archivo", ["*.lat", "*.txt"])
+escribir("abrirArchivo -> " .. (a ?? "nulo"))
+
+am = dialogos.abrirArchivo("Abrir varios archivos", nulo, cierto)
+escribir("abrirArchivo múltiple -> " .. (am ?? "nulo"))
+
+g = dialogos.guardarArchivo("Guardar archivo", "salida.lat", ["*.lat"])
+escribir("guardarArchivo -> " .. (g ?? "nulo"))
+
+d = dialogos.carpeta("Seleccionar carpeta", "")
+escribir("carpeta -> " .. (d ?? "nulo"))
+
+# --- Orden 03: primer plano, Enter/Esc, temporizador ---
+# Comprobar que la ventana aparece delante, que Enter acepta y Esc cancela.
+dialogos.configurar({"tema": "sistema", "tiempo_limite": 800})
+escribir("mensaje con tiempo_limite -> " .. dialogos.mensaje("Se cerrará solo en 800 ms", "Temporizador", "aviso"))
+escribir("pedir con tiempo_limite -> " .. (dialogos.pedir("Se cerrará solo en 800 ms", "Temporizador") ?? "nulo"))
+
+dialogos.configurar({"tiempo_limite": 0})
+escribir(dialogos.diagnostico())
+
+# --- Hito 3: notificar, texto, pedir multilínea, color, fecha y ruta_inicial ---
+n = dialogos.notificar("Notificación de prueba del Hito 3", "Notificar", "info")
+escribir("notificar -> " .. n)
+
+tx = dialogos.texto("Primera línea\nSegunda línea\nTercera línea", "Visor de texto")
+escribir("texto -> " .. tx)
+
+ml = dialogos.pedir("Escribe varias líneas (Enter inserta salto):", "Pedir multilínea", "Línea 1", cierto)
+escribir("pedir multilínea -> " .. (ml ?? "nulo"))
+
+col = dialogos.color("Selector de color", "#0078D4")
+escribir(col)
+
+f = dialogos.fecha("Selector de fecha", {"anio": 2026, "mes": 12, "dia": 21})
+escribir(f)
+
+a2 = dialogos.abrirArchivo("Abrir desde /tmp", ["*.lat"], falso, "/tmp")
+escribir("abrirArchivo ruta_inicial -> " .. (a2 ?? "nulo"))
+
+g2 = dialogos.guardarArchivo("Guardar en /tmp", "salida.lat", ["*.lat"], "/tmp")
+escribir("guardarArchivo ruta_inicial -> " .. (g2 ?? "nulo"))
+
+escribir("=== Fin de la verificación visual ===")

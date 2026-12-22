@@ -1,0 +1,55 @@
+# Carpetas internas de gestión y reportes del agente
+_*/
+
+# Estado interno de WorkBuddy (no versionable)
+.workbuddy-ai/
+
+# Runtime local de pruebas (binarios de Latino.NET)
+runtime/
+
+# Artefactos de compilación .NET
+**/bin/
+**/obj/
+**/TestResults/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+publish/
+dist/
+*.binlog
+*.pdb
+*.cache
+
+# Archivos generados por IDEs / editores
+.vs/
+.vscode/
+.idea/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+*.DotSettings.user
+*.vsidx
+
+# NuGet / paquetes
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+
+# Resultados de pruebas y cobertura
+coverage*.json
+coverage*.xml
+coverage*.info
+BenchmarkDotNet.Artifacts/
+
+# Logs y temporales
+*.log
+logs/
+*.tmp
+*.bak
+*.orig
+Thumbs.db
+.DS_Store

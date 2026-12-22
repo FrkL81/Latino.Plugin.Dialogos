@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>dialogos</AssemblyName>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <!-- Ruta portable a Latino.Core.dll: se puede sobreescribir con -p:LatinoCorePath=... -->
+  <PropertyGroup>
+    <LatinoCoreHint Condition="'$(LatinoCorePath)' != ''">$(LatinoCorePath)</LatinoCoreHint>
+    <LatinoCoreHint Condition="'$(LatinoCoreHint)' == ''">..\runtime\lib\Latino.Core.dll</LatinoCoreHint>
+  </PropertyGroup>
+
+  <!-- Si se compila dentro del monorepo de Latino.NET -->
+  <ItemGroup Condition="Exists('..\..\src\Latino.Core\Latino.Core.csproj')">
+    <ProjectReference Include="..\..\src\Latino.Core\Latino.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Si se compila de forma independiente (fuera del monorepo) -->
+  <ItemGroup Condition="!Exists('..\..\src\Latino.Core\Latino.Core.csproj')">
+    <Reference Include="Latino.Core">
+      <HintPath>$(LatinoCoreHint)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
