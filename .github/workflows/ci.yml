@@ -53,9 +53,19 @@ jobs:
         shell: bash
         run: dotnet build Latino.Plugin.Dialogos/Latino.Plugin.Dialogos.csproj -c Release
 
-      - name: Pruebas unitarias
+      - name: Pruebas unitarias (Windows)
+        if: runner.os == 'Windows'
         shell: bash
         run: dotnet test Latino.Plugin.Dialogos.Tests/ -c Release
+
+      # Tres pruebas ejercician P/Invoke de user32.dll y el registro de Windows;
+      # en Linux/macOS se omiten explícitamente para no depender de APIs del SO.
+      - name: Pruebas unitarias (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          dotnet test Latino.Plugin.Dialogos.Tests/ -c Release \
+            --filter "FullyQualifiedName!~Windows_TemaSistema_NoLanzaExcepcion&FullyQualifiedName!~Windows_TamanoDynamic_AcotaAnchoMaximo&FullyQualifiedName!~LayoutVisorYTamanoFecha_SonRazonables"
 
       - name: Arnés automático de consola (Windows/Linux)
         if: runner.os == 'Windows' || runner.os == 'Linux'
