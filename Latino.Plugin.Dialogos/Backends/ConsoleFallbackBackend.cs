@@ -13,24 +13,34 @@ namespace Latino.Plugin.Dialogos.Backends;
 /// </summary>
 internal sealed class ConsoleFallbackBackend : IDialogBackend
 {
-    private readonly TextWriter _out;
-    private readonly TextReader _in;
+    private readonly Interpreter _interp;
     private readonly int _tiempoLimiteMs;
 
     public ConsoleFallbackBackend(Interpreter interp, DialogConfig? config = null)
     {
         ArgumentNullException.ThrowIfNull(interp);
-        _out = interp.Out;
-        _in = interp.In;
+        _interp = interp;
         _tiempoLimiteMs = (config ?? new DialogConfig()).TiempoLimiteMs;
     }
+
+    /// <summary>
+    /// Se resuelve en cada uso para respetar redirecciones posteriores de
+    /// <c>interp.Out</c> (p. ej. <c>probar.capturarSalida()</c>).
+    /// </summary>
+    private TextWriter Out => _interp.Out;
+
+    /// <summary>
+    /// Se resuelve en cada uso para respetar redirecciones posteriores de
+    /// <c>interp.In</c> (p. ej. <c>probar.conEntrada()</c>).
+    /// </summary>
+    private TextReader In => _interp.In;
 
     public string Nombre => "consola";
 
     public bool Mensaje(string texto, string titulo, string icono)
     {
         var etiqueta = EtiquetaIcono(icono);
-        _out.WriteLine(etiqueta.Length == 0
+        Out.WriteLine(etiqueta.Length == 0
             ? $"{titulo}: {texto}"
             : $"[{etiqueta}] {titulo}: {texto}");
         return true;
@@ -38,8 +48,8 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
 
     public bool Confirmar(string texto, string titulo, string tipo)
     {
-        _out.WriteLine($"{titulo}: {texto}");
-        _out.WriteLine(tipo == "aceptar_cancelar"
+        Out.WriteLine($"{titulo}: {texto}");
+        Out.WriteLine(tipo == "aceptar_cancelar"
             ? "Opciones: [A]ceptar / [C]ancelar"
             : "Opciones: [S]í / [N]o");
         return ParsearConfirmacion(LeerLinea(), tipo);
@@ -47,9 +57,9 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
 
     public string? Preguntar(string texto, string titulo, IReadOnlyList<string> botones, string icono)
     {
-        _out.WriteLine($"{titulo}: {texto}");
+        Out.WriteLine($"{titulo}: {texto}");
         for (var i = 0; i < botones.Count; i++)
-            _out.WriteLine($"  {i + 1}) {botones[i]}");
+            Out.WriteLine($"  {i + 1}) {botones[i]}");
 
         return ParsearPregunta(LeerLinea(), botones);
     }
@@ -57,15 +67,15 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
     public string? Pedir(
         string texto, string titulo, string valorDefecto, bool oculto, bool multilinea = false)
     {
-        _out.WriteLine($"{titulo}: {texto}");
+        Out.WriteLine($"{titulo}: {texto}");
         if (oculto)
-            _out.WriteLine("(entrada oculta)");
+            Out.WriteLine("(entrada oculta)");
         else if (valorDefecto.Length > 0)
-            _out.WriteLine($"(valor por defecto: {valorDefecto})");
+            Out.WriteLine($"(valor por defecto: {valorDefecto})");
 
         if (multilinea)
         {
-            _out.WriteLine("(multilínea: termina con '.' en una línea o EOF)");
+            Out.WriteLine("(multilínea: termina con '.' en una línea o EOF)");
             var lineas = new List<string>();
             while (true)
             {
@@ -88,11 +98,11 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
     public IReadOnlyList<string>? Elegir(
         string texto, IReadOnlyList<string> opciones, string titulo, bool multiple)
     {
-        _out.WriteLine($"{titulo}: {texto}");
+        Out.WriteLine($"{titulo}: {texto}");
         for (var i = 0; i < opciones.Count; i++)
-            _out.WriteLine($"  {i + 1}) {opciones[i]}");
+            Out.WriteLine($"  {i + 1}) {opciones[i]}");
         if (multiple)
-            _out.WriteLine("(varios: escribe índices separados por comas, p. ej. 1,3)");
+            Out.WriteLine("(varios: escribe índices separados por comas, p. ej. 1,3)");
 
         return ParsearElegir(LeerLinea(), opciones, multiple);
     }
@@ -100,26 +110,26 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
     public IReadOnlyList<string>? AbrirArchivo(
         string titulo, IReadOnlyList<string>? filtros, bool multiple, string rutaInicial = "")
     {
-        _out.WriteLine($"{titulo}" + (filtros is { Count: > 0 }
+        Out.WriteLine($"{titulo}" + (filtros is { Count: > 0 }
             ? $" (filtros: {string.Join(", ", filtros)})"
             : string.Empty));
         if (rutaInicial.Length > 0)
-            _out.WriteLine($"(ruta inicial: {rutaInicial})");
+            Out.WriteLine($"(ruta inicial: {rutaInicial})");
         if (multiple)
-            _out.WriteLine("(varios: separa las rutas con '|')");
+            Out.WriteLine("(varios: separa las rutas con '|')");
         return ParsearRutas(LeerLinea());
     }
 
     public string? GuardarArchivo(
         string titulo, string nombreSugerido, IReadOnlyList<string>? filtros, string rutaInicial = "")
     {
-        _out.WriteLine($"{titulo}" + (filtros is { Count: > 0 }
+        Out.WriteLine($"{titulo}" + (filtros is { Count: > 0 }
             ? $" (filtros: {string.Join(", ", filtros)})"
             : string.Empty));
         if (rutaInicial.Length > 0)
-            _out.WriteLine($"(ruta inicial: {rutaInicial})");
+            Out.WriteLine($"(ruta inicial: {rutaInicial})");
         if (nombreSugerido.Length > 0)
-            _out.WriteLine($"(nombre sugerido: {nombreSugerido})");
+            Out.WriteLine($"(nombre sugerido: {nombreSugerido})");
 
         var linea = LeerLinea();
         if (linea is null)
@@ -129,9 +139,9 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
 
     public string? Carpeta(string titulo, string rutaInicial)
     {
-        _out.WriteLine(titulo);
+        Out.WriteLine(titulo);
         if (rutaInicial.Length > 0)
-            _out.WriteLine($"(ruta inicial: {rutaInicial})");
+            Out.WriteLine($"(ruta inicial: {rutaInicial})");
 
         var linea = LeerLinea();
         if (linea is null)
@@ -142,7 +152,7 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
     public bool Notificar(string texto, string titulo, string icono)
     {
         var etiqueta = EtiquetaIcono(icono);
-        _out.WriteLine(etiqueta.Length == 0
+        Out.WriteLine(etiqueta.Length == 0
             ? $"[NOTIF] {titulo}: {texto}"
             : $"[NOTIF][{etiqueta}] {titulo}: {texto}");
         return true;
@@ -150,14 +160,14 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
 
     public bool Texto(string contenido, string titulo)
     {
-        _out.WriteLine($"=== {titulo} ===");
-        _out.WriteLine(contenido);
+        Out.WriteLine($"=== {titulo} ===");
+        Out.WriteLine(contenido);
         return true; // no bloquea stdin
     }
 
     public ColorRgb? Color(string titulo, string colorInicial)
     {
-        _out.WriteLine($"{titulo} (actual: {colorInicial})");
+        Out.WriteLine($"{titulo} (actual: {colorInicial})");
         var linea = LeerLinea();
         if (linea is null) return null;
         if (linea.Trim().Length == 0) return Hito3Utilidades.DesdeHex(colorInicial);
@@ -168,7 +178,7 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
 
     public FechaValor? Fecha(string titulo, FechaValor inicial)
     {
-        _out.WriteLine($"{titulo} (actual: {inicial.Texto})");
+        Out.WriteLine($"{titulo} (actual: {inicial.Texto})");
         var linea = LeerLinea();
         if (linea is null) return null;
         if (linea.Trim().Length == 0) return inicial;
@@ -181,13 +191,16 @@ internal sealed class ConsoleFallbackBackend : IDialogBackend
 
     private string? LeerLinea()
     {
-        _out.Write("> ");
+        Out.Write("> ");
+        // Capturar el lector antes de lanzar la tarea evita carreras si el
+        // llamador restaura _interp.In en un finally al vencer el tiempo límite.
+        var lector = In;
         if (_tiempoLimiteMs <= 0)
-            return _in.ReadLine();
+            return lector.ReadLine();
 
         // Una lectura acotada evita colgar el proceso cuando se configuró un
         // tiempo límite y no llega entrada (equivalente a cerrar la ventana).
-        var lectura = Task.Run(() => _in.ReadLine());
+        var lectura = Task.Run(() => lector.ReadLine());
         return lectura.Wait(_tiempoLimiteMs) ? lectura.Result : null;
     }
 

@@ -53,3 +53,7 @@ logs/
 *.orig
 Thumbs.db
 .DS_Store
+
+# Caché de herramientas de análisis (CodeBlast)
+.codeblast-cache.json
+*.miora
