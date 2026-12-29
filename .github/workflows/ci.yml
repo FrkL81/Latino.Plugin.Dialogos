@@ -70,7 +70,14 @@ jobs:
       - name: Arnés automático de consola (Windows/Linux)
         if: runner.os == 'Windows' || runner.os == 'Linux'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cp Latino.Plugin.Dialogos/bin/Release/net10.0/dialogos.dll runtime/lib/dialogos.dll
           if [ "$RUNNER_OS" = "Windows" ]; then BIN=./runtime/latino.exe; else BIN=./runtime/latino; fi
           printf '1\n2\nJuan\nsecreto123\n3\n/tmp/a.txt\n/tmp/salida.txt\n/tmp\n1,3\n/tmp/a.txt|/tmp/b.txt\nuno\ndos\n.\n#FF8000\n2026-12-21\n/tmp/inicial/a.txt\n/tmp/inicial/salida.txt\n' | "$BIN" pruebas/auto_dialogos_consola.lat
+
+          # probar.dll v1.0.0 para la suite de QA con probar.capturarSalida/conEntrada
+          gh release download --repo FrkL81/Latino.Plugin.Probar --pattern "probar.dll" --dir runtime/lib
+          test -f runtime/lib/probar.dll || { echo "Falta runtime/lib/probar.dll"; exit 1; }
+          "$BIN" pruebas/test_dialogos_probar.lat
